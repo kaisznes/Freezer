@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.pyc
+auth_info/
+baileys_auth_info/
+sessions/
+**/auth_info/
+**/baileys_auth_info/
+**/sessions/
+settings.json
+.env
+.env.*
+*.pem
+*.key
