@@ -1313,7 +1313,7 @@ async function searchGoogleImages(query, limit = 5) {
     found.push(x)
   }
 
-  // 1) Bing sin filtro adulto (adlt=off) — varias páginas para variedad
+  // 1) Bing 
   const bingOffsets = [1, 1 + Math.floor(Math.random() * 15), 1 + Math.floor(Math.random() * 35)]
   for (const first of bingOffsets) {
     if (found.length >= need) break
@@ -1357,7 +1357,7 @@ async function searchGoogleImages(query, limit = 5) {
     } catch (_) {}
   }
 
-  // 2) DuckDuckGo sin filtro (p=-1)
+  // 2) DuckDuckGo 
   if (found.length < need) {
     try {
       const page = await fetch(
@@ -3299,17 +3299,17 @@ Usa \`/menu\` o \`/menuglobal\` para la lista completa.`
         const rawQuery = qParts.join(' ').trim()
         if (!rawQuery) {
           await sock.sendMessage(jid, {
-            text: 'Uso: /pin <texto> [cantidad] _(beta)_\nEj: /pin gatos 3\nMáx ' + lim.perMsg + ' por mensaje.\nLímite diario: ' + lim.daily + ' (/pin + /ph-loc).'
+            text: 'Uso: /pin <texto> [cantidad] _(beta)_\nEj: /pin gatos 3\nMáx ' + lim.perMsg + ' por mensaje.\nLímite diario: ' + lim.daily 
           }, { quoted: msg })
           return
         }
-        // /pin público: siempre modo seguro (sin NSFW)
+        // /pin público: siempre modo seguro 
         const query = (rawQuery).trim().slice(0, 180)
         const ukey = imgUsageKey(msg, jid)
         const quota = reserveImgQuota(ukey, num, ownerHere)
         if (!quota.ok) {
           await sock.sendMessage(jid, {
-            text: '⛔ Se ha alcanzado el límite, inténtalo después de: *' + quota.hours + ' hora(s)*.\nLímite diario: ' + quota.daily + ' imágenes (/pin + /ph-loc).'
+            text: '⛔ Se ha alcanzado el límite, inténtalo después de: *' + quota.hours + ' hora(s)*.\nLímite diario: ' + quota.daily
           }, { quoted: msg })
           return
         }
