@@ -165,7 +165,7 @@ Todos los comandos públicos:
 /mod /filtro /spam /banear /estado
 
 *DUEÑO*
-/menu-admin  /NSFW
+/menu-admin 
 
 ━━━━━━━━━━━━━━━━━━
 Categorías: */menu*"""
