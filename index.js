@@ -227,8 +227,7 @@ const IMG_DAILY_USER = 30
 const IMG_DAILY_OWNER = 50
 const IMG_PER_MSG_USER = 3
 const IMG_PER_MSG_OWNER = 5
-const imgDailyUsage = new Map() // userKey -> { day, count, resetAt }
-/** Interruptores NSFW: viven en config (settings.json) */
+const imgDailyUsage = new Map() 
 
 function todayKey() {
   const d = new Date()
@@ -287,48 +286,6 @@ function commitImgQuota(userKey, n) {
   if (!n) return
   const data = getImgDaily(userKey)
   data.count += n
-}
-
-/** Ajusta la query según modo sexo / sufijos +18|porno */
-function buildImageQuery(rawQuery) {
-  let q = String(rawQuery || '').trim()
-  q = q.replace(/\s\+18\s*$/i, '').replace(/\sporno\s*$/i, '').trim()
-
-  if (config.SEXO_MODE) {
-    // Explícito: reforzar query para que no caiga en stock foto
-    const hard = (q + ' porn xxx nsfw').trim()
-    return { query: hard.slice(0, 200), mode: 'sexo' }
-  }
-  if (config.PLUS18_MODE) {
-    const soft = (q + ' nude naked bare topless -clothes -dressed').trim()
-    return { query: soft.slice(0, 200), mode: 'plus18' }
-  }
-  const safe = (q + ' -nude -naked -nsfw -porn -xxx -sex -erotic').trim()
-  return { query: safe.slice(0, 200), mode: 'safe' }
-}
-
-function ownerOnlyDeny() {
-  return '⛔ Este comando es solo para el *dueño* del bot.'
-}
-
-function buildNsfwMenu() {
-  return `⬛🟧 *Porn* 🟧⬛
-_Solo dueño · no aparece en menús públicos_
-
-╭─ *INTERRUPTORES*
-│ \`/ph_loc_sex on|off\`   — actos sexuales
-│ \`/ph_loc_+18 on|off\`  — desnudos/posando (si sex off)
-│ Estado: sex *${config.SEXO_MODE ? 'ON' : 'OFF'}* · +18 *${config.PLUS18_MODE ? 'ON' : 'OFF'}*
-╰────────────────
-
-╭─ *BÚSQUEDA*
-│ \`/ph-loc <texto> [n]\`   — imágenes
-│ \`/v-ph-loc <texto> [n]\` — videos (miniatura + link)
-│ Máx ${IMG_PER_MSG_OWNER}/msg · ${IMG_DAILY_OWNER}/día
-╰────────────────
-
-_Escribe frases completas para mejores resultados._
-Ej: \`/ph-loc chica rubia posando de espalda 3\``
 }
 
 function cacheMediaMessage(msg) {
@@ -2204,9 +2161,6 @@ _Solo el dueño_
 /vip /ping /uptime /botinfo
 /say /hidetag /calc /owner
 
-*PRIVADO*
-/NSFW
-
 ━━━━━━━━━━━━━━━━━━
 Cooldown: *${cd.label}*
 Duración: *${config.STICKER_DURATION}s*
@@ -2684,66 +2638,6 @@ Usa \`/menu\` o \`/menuglobal\` para la lista completa.`
         }
         await sock.sendMessage(jid, {
           text: `*Grupos con bot ON (${list.length})*\n` + lines.join('\n')
-        }, { quoted: msg })
-        return
-      }
-
-      // ---- /NSFW + interruptores + /ph-loc + /v-ph-loc (solo dueño) ----
-      if (cmd === '/nsfw') {
-        if (!ownerHere) {
-          await sock.sendMessage(jid, { text: ownerOnlyDeny() }, { quoted: msg })
-          return
-        }
-        await sock.sendMessage(jid, { text: buildNsfwMenu() }, { quoted: msg })
-        return
-      }
-
-      if (cmd === '/ph_loc_sex' || cmd === '/ph-loc-sex' || cmd === '/sexo') {
-        if (!ownerHere) {
-          await sock.sendMessage(jid, { text: ownerOnlyDeny() }, { quoted: msg })
-          return
-        }
-        const arg = (args[1] || '').toLowerCase()
-        if (arg === 'on' || arg === 'activar' || arg === '1') {
-          config.SEXO_MODE = true
-          config.saveSettings()
-          await sock.sendMessage(jid, { text: '🔥 *ph_loc_sex ON*\nActos sexuales permitidos en /ph-loc y /v-ph-loc.' }, { quoted: msg })
-          return
-        }
-        if (arg === 'off' || arg === 'desactivar' || arg === '0') {
-          config.SEXO_MODE = false
-          config.saveSettings()
-          await sock.sendMessage(jid, { text: '🛡️ *ph_loc_sex OFF*\nSin actos sexuales. Si ph_loc_+18 está ON, solo desnudos/posando.' }, { quoted: msg })
-          return
-        }
-        await sock.sendMessage(jid, {
-          text: `ph_loc_sex: *${config.SEXO_MODE ? 'ON' : 'OFF'}*\nUso: /ph_loc_sex on | /ph_loc_sex off`
-        }, { quoted: msg })
-        return
-      }
-
-      if (cmd === '/ph_loc_+18' || cmd === '/ph_loc_18' || cmd === '/ph-loc-+18' || cmd === '/+18') {
-        if (!ownerHere) {
-          await sock.sendMessage(jid, { text: ownerOnlyDeny() }, { quoted: msg })
-          return
-        }
-        const arg = (args[1] || '').toLowerCase()
-        if (arg === 'on' || arg === 'activar' || arg === '1') {
-          config.PLUS18_MODE = true
-          config.saveSettings()
-          await sock.sendMessage(jid, {
-            text: '🟧 *ph_loc_+18 ON*\nCon ph_loc_sex OFF: desnudos/posando permitidos.\nCon ph_loc_sex ON: búsqueda libre.'
-          }, { quoted: msg })
-          return
-        }
-        if (arg === 'off' || arg === 'desactivar' || arg === '0') {
-          config.PLUS18_MODE = false
-          config.saveSettings()
-          await sock.sendMessage(jid, { text: '⬜ *ph_loc_+18 OFF*\nModo seguro si ph_loc_sex también está OFF.' }, { quoted: msg })
-          return
-        }
-        await sock.sendMessage(jid, {
-          text: `ph_loc_+18: *${config.PLUS18_MODE ? 'ON' : 'OFF'}*\nUso: /ph_loc_+18 on | /ph_loc_+18 off`
         }, { quoted: msg })
         return
       }
@@ -3485,202 +3379,6 @@ Usa \`/menu\` o \`/menuglobal\` para la lista completa.`
         return
       }
 
-
-      // ---- /ph-loc  búsqueda imágenes (solo dueño, respeta /sexo y /+18) ----
-      if (cmd === '/ph-loc' || cmd === '/phloc') {
-        if (!ownerHere) {
-          await sock.sendMessage(jid, { text: ownerOnlyDeny() }, { quoted: msg })
-          return
-        }
-        const lim = imgLimitsFor(true)
-        const qParts = args.slice(1)
-        let num = IMG_PER_MSG_OWNER // dueño: 5 por defecto
-        if (qParts.length && /^\d+$/.test(qParts[qParts.length - 1])) {
-          num = Math.max(1, Math.min(IMG_PER_MSG_OWNER, parseInt(qParts.pop(), 10)))
-        }
-        const rawQuery = qParts.join(' ').trim()
-        if (!rawQuery) {
-          await sock.sendMessage(jid, {
-            text: 'Uso: /ph-loc <texto largo> [cantidad]\nEj: /ph-loc chica rubia posando de espalda 5\nMáx ' + IMG_PER_MSG_OWNER + '/msg · ' + lim.daily + '/día'
-          }, { quoted: msg })
-          return
-        }
-        if (rawQuery.split(/\s+/).length < 2 && rawQuery.length < 8) {
-          await sock.sendMessage(jid, {
-            text: 'Usa una frase más completa (mín. 2 palabras).\nEj: /ph-loc chicas desnudas posando playa'
-          }, { quoted: msg })
-          return
-        }
-        const { query, mode } = buildImageQuery(rawQuery)
-        const ukey = imgUsageKey(msg, jid)
-        const quota = reserveImgQuota(ukey, num, true)
-        if (!quota.ok) {
-          await sock.sendMessage(jid, {
-            text: '⛔ Se ha alcanzado el límite, inténtalo después de: *' + quota.hours + ' hora(s)*.'
-          }, { quoted: msg })
-          return
-        }
-        if (quota.allowed < num) num = quota.allowed
-        let sent = 0
-        try {
-          await withProgress(sock, jid, msg, `ph-loc [${mode}]…`, async (setProgress) => {
-            setProgress(10)
-            // Preferir Google+Bing stack (searchGoogleImages) para ph-loc
-            let urls = await searchGoogleImages(query, num)
-            if (!urls.length) urls = await searchPinImages(query, num)
-            setProgress(30)
-            if (!urls.length) {
-              throw new Error('Sin resultados. Prueba una frase más larga o distinta.')
-            }
-            for (const u of urls) {
-              if (sent >= num) break
-              try {
-                const res = await fetch(u, {
-                  headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-                    Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-                    Referer: 'https://www.xvideos.com/'
-                  },
-                  signal: AbortSignal.timeout(20000),
-                  redirect: 'follow'
-                })
-                if (!res.ok) continue
-                const ct = (res.headers.get('content-type') || '').toLowerCase()
-                if (ct && ct.includes('text/html')) continue
-                const ab = await res.arrayBuffer()
-                const buf = Buffer.from(ab)
-                if (buf.length < 500) continue
-                const head = buf.slice(0, 24).toString('utf8')
-                if (/<!DOCTYPE|<html|<head/i.test(head)) continue
-                const isImg =
-                  (buf[0] === 0xff && buf[1] === 0xd8) ||
-                  (buf[0] === 0x89 && buf[1] === 0x50) ||
-                  (buf[0] === 0x47 && buf[1] === 0x49) ||
-                  (buf.toString('utf8', 0, 4) === 'RIFF' && buf.toString('utf8', 8, 12) === 'WEBP')
-                if (!isImg && buf.length < 2000) continue
-                sent++
-                markImageUrlSent(u)
-                await sock.sendMessage(jid, {
-                  image: buf,
-                  caption: `🟧 ${rawQuery} (${sent}/${num})`
-                }, { quoted: msg })
-              } catch (_) {}
-              setProgress(30 + Math.round(65 * Math.min(sent, num) / num))
-            }
-            setProgress(100)
-            if (sent === 0) {
-              throw new Error('Encontré enlaces pero no pude descargar imágenes. Repite con otra frase.')
-            }
-          }, 45000)
-          if (sent > 0) commitImgQuota(ukey, sent)
-        } catch (e) {
-          if (sent > 0) commitImgQuota(ukey, sent)
-          await sock.sendMessage(jid, { text: e.message || 'Error en /ph-loc' }, { quoted: msg })
-        }
-        return
-      }
-
-      // ---- /v-ph-loc  videos (miniatura + link, solo dueño) ----
-      if (cmd === '/v-ph-loc' || cmd === '/vphloc') {
-        if (!ownerHere) {
-          await sock.sendMessage(jid, { text: ownerOnlyDeny() }, { quoted: msg })
-          return
-        }
-        const lim = imgLimitsFor(true)
-        const qParts = args.slice(1)
-        let num = IMG_PER_MSG_OWNER
-        if (qParts.length && /^\d+$/.test(qParts[qParts.length - 1])) {
-          num = Math.max(1, Math.min(IMG_PER_MSG_OWNER, parseInt(qParts.pop(), 10)))
-        }
-        const rawQuery = qParts.join(' ').trim()
-        if (!rawQuery) {
-          await sock.sendMessage(jid, {
-            text: 'Uso: /v-ph-loc <texto> [cantidad]\nEj: /v-ph-loc amateur couple 2\nEnvía miniatura + link. Descarga con /vd <link> si quieres.'
-          }, { quoted: msg })
-          return
-        }
-        if (rawQuery.split(/\s+/).length < 2 && rawQuery.length < 8) {
-          await sock.sendMessage(jid, {
-            text: 'Usa una frase más completa (mín. 2 palabras).'
-          }, { quoted: msg })
-          return
-        }
-        const { query, mode } = buildImageQuery(rawQuery)
-        const ukey = imgUsageKey(msg, jid)
-        const quota = reserveImgQuota(ukey, num, true)
-        if (!quota.ok) {
-          await sock.sendMessage(jid, {
-            text: '⛔ Se ha alcanzado el límite, inténtalo después de: *' + quota.hours + ' hora(s)*.'
-          }, { quoted: msg })
-          return
-        }
-        if (quota.allowed < num) num = quota.allowed
-        let sent = 0
-        try {
-          await withProgress(sock, jid, msg, `v-ph-loc [${mode}]…`, async (setProgress) => {
-            setProgress(12)
-            // Búsqueda puede tardar: ir subiendo progreso mientras corre
-            let tick = 12
-            const prog = setInterval(() => {
-              tick = Math.min(55, tick + 4)
-              try { setProgress(tick) } catch (_) {}
-            }, 900)
-            let vids = []
-            try {
-              vids = await searchVideoResults(query, num)
-            } finally {
-              clearInterval(prog)
-            }
-            setProgress(60)
-            if (!vids.length) {
-              throw new Error('Sin videos. Prueba otra frase más larga.')
-            }
-            for (const v of vids) {
-              if (sent >= num) break
-              try {
-                let thumbBuf = null
-                if (v.thumb) {
-                  try {
-                    const tr = await fetch(v.thumb, {
-                      headers: {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                        Referer: 'https://www.xvideos.com/'
-                      },
-                      signal: AbortSignal.timeout(12000)
-                    })
-                    if (tr.ok) {
-                      const tb = Buffer.from(await tr.arrayBuffer())
-                      if (tb.length > 500 && !/<html/i.test(tb.slice(0, 20).toString('utf8'))) {
-                        thumbBuf = tb
-                      }
-                    }
-                  } catch (_) {}
-                }
-                const caption =
-                  `🎬 ${v.title || rawQuery}\n` +
-                  `${v.url}\n` +
-                  `_Si quieres descargarlo: /vd ${v.url}_`
-                if (thumbBuf) {
-                  await sock.sendMessage(jid, { image: thumbBuf, caption }, { quoted: msg })
-                } else {
-                  await sock.sendMessage(jid, { text: caption }, { quoted: msg })
-                }
-                sent++
-                markImageUrlSent(v.url)
-              } catch (_) {}
-              setProgress(40 + Math.round(55 * Math.min(sent, num) / num))
-            }
-            setProgress(100)
-            if (sent === 0) throw new Error('No pude enviar resultados de video.')
-          }, 45000)
-          if (sent > 0) commitImgQuota(ukey, sent)
-        } catch (e) {
-          if (sent > 0) commitImgQuota(ukey, sent)
-          await sock.sendMessage(jid, { text: e.message || 'Error en /v-ph-loc' }, { quoted: msg })
-        }
-        return
-      }
-
       // ---- /s-a  sticker animado CON audio (video o link) ----
       if (cmd === '/s-a') {
         const limit = checkLimit(jid)
@@ -3970,7 +3668,7 @@ Usa \`/menu\` o \`/menuglobal\` para la lista completa.`
       if (rawCmd.startsWith('/') && cmd.length > 2) {
         const catalog = [
           'menu', 'menuglobal', 'menuadmin', 'estado', 'm-stickers', 'm-utilidad', 'm-relaciones', 'm-juegos', 'm-grupos', 'm-mod',
-          's', 'sticker', 'vrit', 'texto', 'pin', 'ph-loc', 'phloc', 'v-ph-loc', 'vphloc', 'nsfw', 'qr', 'revelar', 'reveal', 'ver', 'cut', 'stimg', 'stmp4', 'vd', 'vdmp3', 'tomp3', 'mp3', 'toimg', 'tovideo', 's-a', 'tts',
+          's', 'sticker', 'vrit', 'texto', 'pin', 'qr', 'revelar', 'reveal', 'ver', 'cut', 'stimg', 'stmp4', 'vd', 'vdmp3', 'tomp3', 'mp3', 'toimg', 'tovideo', 's-a', 'tts',
           'novios', 'casarse', 'aceptar', 'rechazar', 'romper', 'pareja',
           '8ball', 'suerte', 'beso', 'golpe', 'abrazo', 'matar', 'bailar', 'patada',
           'cachetada', 'nalgada', 'acariciar', 'mordida', 'mirada', 'grito',
