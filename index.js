@@ -128,6 +128,8 @@ async function pythonMenu(kind, category = '') {
 let isStarting = false
 let pairingRequested = false
 let wasConnected = false
+let pairingTimer = null
+let pairingInFlight = false
 const soundStickerAudios = new Map()
 /** URLs de /pin y /b-img ya enviadas (evitar repetir en la misma sesión) */
 const recentImageUrls = new Map() // url -> timestamp
