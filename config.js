@@ -30,9 +30,6 @@ const disabledGroups = new Set() // legacy
 const enabledGroups = new Set() // grupos donde el bot SÍ responde (por defecto vacío = apagado en todos)
 let PRIVATE_COMMANDS = false
 
-// NSFW (solo dueño) — persistidos
-let SEXO_MODE = false
-let PLUS18_MODE = false
 
 const customTexts = {
   sticker_ok: '✅ Sticker creado',
