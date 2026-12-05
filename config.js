@@ -114,8 +114,6 @@ function loadSettings() {
     if (typeof data.CD_STICKER_SEC === 'number') CD_STICKER_SEC = data.CD_STICKER_SEC
     if (typeof data.CD_MSG_SEC === 'number') CD_MSG_SEC = data.CD_MSG_SEC
     if (typeof data.PRIVATE_COMMANDS === 'boolean') PRIVATE_COMMANDS = data.PRIVATE_COMMANDS
-    if (typeof data.SEXO_MODE === 'boolean') SEXO_MODE = data.SEXO_MODE
-    if (typeof data.PLUS18_MODE === 'boolean') PLUS18_MODE = data.PLUS18_MODE
     if (Array.isArray(data.enabledGroups)) {
       enabledGroups.clear()
       for (const g of data.enabledGroups) enabledGroups.add(g)
