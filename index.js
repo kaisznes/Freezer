@@ -126,10 +126,10 @@ async function pythonMenu(kind, category = '') {
 }
 
 let isStarting = false
-let pairingRequested = false
 let wasConnected = false
 let pairingTimer = null
 let pairingInFlight = false
+let reconnectTimer = null
 const soundStickerAudios = new Map()
 /** URLs de /pin y /b-img ya enviadas (evitar repetir en la misma sesión) */
 const recentImageUrls = new Map() // url -> timestamp
@@ -2256,7 +2256,6 @@ async function ensurePhoneConfig() {
 async function startBot() {
   if (isStarting) return
   isStarting = true
-  pairingRequested = false
 
   const { state, saveCreds } = await useMultiFileAuthState('auth_info')
   const { version } = await fetchLatestBaileysVersion()
@@ -2269,6 +2268,71 @@ async function startBot() {
     connectTimeoutMs: 60000,
     defaultQueryTimeoutMs: 60000
   })
+
+  // Control automático del código de vinculación
+  let pairingTimer = null
+  let pairingInFlight = false
+  let pairingStopped = false
+  let pairingAttempts = 0
+
+  const MAX_PAIRING_ATTEMPTS = 4
+  const PAIRING_RETRY_MS = 180000
+
+  const stopPairingCode = () => {
+    pairingStopped = true
+    if (pairingTimer) {
+      clearTimeout(pairingTimer)
+      pairingTimer = null
+    }
+  }
+
+  const schedulePairingCode = (delay = 8000) => {
+    if (
+      pairingStopped ||
+      pairingTimer ||
+      pairingInFlight ||
+      sock.authState.creds.registered ||
+      pairingAttempts >= MAX_PAIRING_ATTEMPTS
+    ) return
+
+    pairingTimer = setTimeout(async () => {
+      pairingTimer = null
+
+      if (pairingStopped || sock.authState.creds.registered) return
+      if (pairingInFlight) return
+
+      pairingInFlight = true
+      pairingAttempts++
+
+      try {
+        const code = await sock.requestPairingCode(config.PHONE_NUMBER)
+
+        if (!pairingStopped && !sock.authState.creds.registered) {
+          console.log(
+            `==> CODIGO DE VINCULACION: ${code}`
+          )
+          console.log(
+            `==> Renovaciones disponibles: ${MAX_PAIRING_ATTEMPTS - pairingAttempts}`
+          )
+        }
+      } catch (err) {
+        console.error('Error pidiendo código:', err?.message || err)
+      } finally {
+        pairingInFlight = false
+
+        if (
+          !pairingStopped &&
+          !sock.authState.creds.registered &&
+          pairingAttempts < MAX_PAIRING_ATTEMPTS
+        ) {
+          console.log('==> Próximo intento de vinculación en 3 minutos...')
+          schedulePairingCode(PAIRING_RETRY_MS)
+        } else if (pairingAttempts >= MAX_PAIRING_ATTEMPTS) {
+          console.log('==> Límite de intentos automáticos alcanzado.')
+        }
+      }
+    }, delay)
+  }
 
   sock.ev.on('creds.update', saveCreds)
 
@@ -2296,21 +2360,15 @@ async function startBot() {
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update
 
-    if ((qr || connection === 'connecting') && !sock.authState.creds.registered && !pairingRequested) {
-      pairingRequested = true
-      setTimeout(async () => {
-        try {
-          const code = await sock.requestPairingCode(config.PHONE_NUMBER)
-          console.log(`==> CODIGO DE VINCULACION: ${code}`)
-        } catch (err) {
-          console.error('Error pidiendo código:', err?.message || err)
-        }
-      }, 8000)
+    if (
+      (qr || connection === 'connecting') &&
+      !sock.authState.creds.registered
+    ) {
+      schedulePairingCode(8000)
     }
 
     if (connection === 'close') {
-      isStarting = false
-      pairingRequested = false
+      stopPairingCode()
       const statusCode = lastDisconnect?.error?.output?.statusCode
       console.log(`==> Conexión cerrada | código: ${statusCode || 'desconocido'}`)
 
@@ -2322,10 +2380,22 @@ async function startBot() {
       }
       wasConnected = false
 
-      if (statusCode === DisconnectReason.loggedOut || statusCode === 401) return
-      setTimeout(startBot, 12000)
+      if (statusCode === DisconnectReason.loggedOut || statusCode === 401) {
+        isStarting = false
+        return
+      }
+
+      if (!reconnectTimer) {
+        console.log('==> Reconectando en 12 segundos...')
+
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null
+          startBot()
+        }, 12000)
+      }
     } else if (connection === 'open') {
       isStarting = false
+      stopPairingCode()
       console.log('==> Conectado a WhatsApp')
       if (config.ANNOUNCE_ONLINE && config.ANNOUNCE_JID) {
         const msg = wasConnected
@@ -3696,6 +3766,7 @@ Usa \`/menu\` o \`/menuglobal\` para la lista completa.`
     }
   })
 }
+
 
 ensurePhoneConfig().then(() => startBot()).catch(e => {
   console.error(e)
