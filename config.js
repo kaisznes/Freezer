@@ -144,8 +144,6 @@ function saveSettings() {
       CD_STICKER_SEC,
       CD_MSG_SEC,
       PRIVATE_COMMANDS,
-      SEXO_MODE,
-      PLUS18_MODE,
       disabledGroups: [...disabledGroups],
       enabledGroups: [...enabledGroups]
     }
