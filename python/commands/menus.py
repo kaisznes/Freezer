@@ -4,7 +4,7 @@ CATEGORIES = {
     "stickers": """✦ *STICKERS Y MEDIA*
 ━━━━━━━━━━━━━━━━━━
 
-*/h* — Imagen/video → sticker
+*/s* — Imagen/video → sticker
    (caption */s* o responde al media)
 */s <link>* — Link → sticker
 */vrit <texto>* — Sticker texto (fondo blanco)
