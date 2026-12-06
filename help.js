@@ -247,7 +247,7 @@ Desde ahí eliges la categoría que quieras ver.`,
 
   menuglobal: `*/menuglobal* — Lista *completa* de todos los comandos del bot.
 
-Envía la imagen de Freezer junto con el listado global bien organizado.
+Envía la imagen de Tavik junto con el listado global bien organizado.
 También funciona: /menúglobal · /globalmenu · /menug`,
 
   'm-stickers': `*/m-stickers* — Lista de comandos de stickers y media.`,

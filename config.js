@@ -15,8 +15,8 @@ let LIMIT_ENABLED = true
 const MAX_STICKERS = 25
 const WINDOW_MS = 2 * 60 * 1000
 
-let packName = '𝙁𝙧𝙚𝙚𝙯𝙚𝙧'
-let packAuthor = '𝙵𝚛𝚊𝚗𝚢𝚎𝚛'
+let packName = 'TavikBot'
+let packAuthor = ''
 
 let ANNOUNCE_JID = ''
 let ANNOUNCE_OFFLINE = true

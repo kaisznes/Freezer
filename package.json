@@ -1,6 +1,6 @@
 {
-  "name": "freezer-bot",
-  "version": "3.0.3",
+  "name": "tavik-bot",
+  "version": "3.1.0",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"

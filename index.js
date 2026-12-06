@@ -3,7 +3,7 @@
 /**
  * Frezzer Bot — v3.0.0
  * Modular: stickers, juegos, relaciones, grupos, moderación, cooldown, ayuda, VIP, developer
- * Menú reestructurado: /menu (categorías) + /menuglobal (completo con imagen Freezer)
+ * Menú reestructurado: /menu (categorías) + /menuglobal (completo con imagen Tavik)
  */
 
 const http = require('http')
@@ -624,7 +624,7 @@ async function agregarExif(webpBuffer, isSound = false) {
   try {
     const img = await getWebpmuxImage(limpiarEncabezadoWebp(webpBuffer))
     const json = Buffer.from(JSON.stringify({
-      'sticker-pack-id': isSound ? 'freezer-sound' : 'freezer-sticker',
+      'sticker-pack-id': isSound ? 'Tavik-sound' : 'Tavik-sticker',
       'sticker-pack-name': config.packName,
       'sticker-pack-publisher': config.packAuthor,
       emojis: isSound ? ['🔊'] : ['🎭']
@@ -638,15 +638,15 @@ async function agregarExif(webpBuffer, isSound = false) {
   }
 }
 
-/** EXIF para /wy-st: pack-id único (evita auto-guardar) + marca Freezer */
+/** EXIF para /wy-st: pack-id único (evita auto-guardar) + marca Tavik */
 async function agregarExifText(webpBuffer) {
   try {
     const img = await getWebpmuxImage(limpiarEncabezadoWebp(webpBuffer))
     const uid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
     const json = Buffer.from(JSON.stringify({
-      'sticker-pack-id': 'freezer-text-' + uid,
-      'sticker-pack-name': config.packName || '𝙁𝙧𝙚𝙚𝙯𝙚𝙧',
-      'sticker-pack-publisher': config.packAuthor || 'Freezer Bot',
+      'sticker-pack-id': 'Tavik-text-' + uid,
+      'sticker-pack-name': config.packName || 'Tavik',
+      'sticker-pack-publisher': config.packAuthor || 'Tavik Bot',
       emojis: ['✏️']
     }), 'utf8')
     const exif = Buffer.concat([EXIF_HEADER, json])
@@ -1284,36 +1284,6 @@ async function searchPinImages(query, limit = 5) {
   return list.slice(0, Math.max(limit * 3, 15))
 }
 
-async function searchGoogleImages(query, limit = 5) {
-  const headers = {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-    'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8'
-  }
-  const found = []
-  const seen = new Set()
-  const need = Math.max(limit * 5, 20)
-
-  const push = (u) => {
-    if (!u || typeof u !== 'string') return
-    let x = String(u)
-      .replace(/\\u003d/g, '=')
-      .replace(/\\u0026/g, '&')
-      .replace(/\\u002F/g, '/')
-      .replace(/\\\//g, '/')
-      .replace(/&amp;/g, '&')
-    if (x.startsWith('//')) x = 'https:' + x
-    if (!/^https?:\/\//i.test(x)) return
-    if (seen.has(x)) return
-    if (/\.svg(\?|$)/i.test(x)) return
-    if (/gstatic\.com\/images\?q=tbn/i.test(x)) return
-    if (/encrypted-tbn\d*\.gstatic/i.test(x)) return
-    if (/favicon|sprite|1x1|pixel\.gif/i.test(x)) return
-    if (x.length > 900) return
-    seen.add(x)
-    found.push(x)
-  }
 
   // 1) Bing 
   const bingOffsets = [1, 1 + Math.floor(Math.random() * 15), 1 + Math.floor(Math.random() * 35)]
@@ -1324,7 +1294,7 @@ async function searchGoogleImages(query, limit = 5) {
         `https://www.bing.com/images/search?q=${encodeURIComponent(query)}` +
         `&form=HDRSC2&first=${first}&adlt=off&qft=+filterui:aspect-tall`
       const res = await fetch(bingUrl, {
-        headers: { ...headers, Referer: 'https://www.xvideos.com/' },
+        headers: { ...headers, Referer: 'https://www.bing.com/' },
         signal: AbortSignal.timeout(12000)
       })
       const html = await res.text()
@@ -1390,181 +1360,8 @@ async function searchGoogleImages(query, limit = 5) {
     } catch (_) {}
   }
 
-  // 3) Google Images safe=off (a menudo sigue filtrando; es respaldo)
-  try {
-    const url =
-      `https://www.google.com/search?q=${encodeURIComponent(query)}` +
-      `&tbm=isch&hl=es&safe=off&tbs=itp:photo&start=${Math.floor(Math.random() * 20)}`
-    const res = await fetch(url, {
-      headers: {
-        ...headers,
-        Cookie: 'CONSENT=YES+; SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVzIAEaBgiA_LWmBg',
-        Referer: 'https://www.google.com/',
-        'Sec-Fetch-Dest': 'document',
-        'Sec-Fetch-Mode': 'navigate'
-      },
-      signal: AbortSignal.timeout(14000)
-    })
-    const html = await res.text()
-    let m
-    const reOu3 = /"ou"\s*:\s*"(https?:\/\/[^"]+)"/g
-    while ((m = reOu3.exec(html)) !== null) push(m[1])
-    const reOu2 = /"ou"\s*:\s*"(https?:\\\/\\\/[^"]+)"/g
-    while ((m = reOu2.exec(html)) !== null) push(m[1])
-    const reImgurl = /(?:imgurl)=([^&"']+)/gi
-    while ((m = reImgurl.exec(html)) !== null) {
-      try { push(decodeURIComponent(m[1])) } catch (_) { push(m[1]) }
-    }
-    const reDirect = /https?:\/\/[^"'\s<>\\]+?\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s<>\\]*)?/gi
-    while ((m = reDirect.exec(html)) !== null) {
-      if (!/gstatic\.com/i.test(m[0])) push(m[0])
-    }
-  } catch (_) {}
 
-  // Si casi no hay resultados, reintentar con query simplificada (sin operadores -)
-  if (found.length < Math.max(3, limit) && /\s-/.test(query)) {
-    try {
-      const simple = query.replace(/\s-[\w]+/g, '').trim()
-      if (simple && simple !== query) {
-        const bingUrl =
-          `https://www.bing.com/images/search?q=${encodeURIComponent(simple)}` +
-          `&form=HDRSC2&first=1&adlt=off`
-        const res = await fetch(bingUrl, {
-          headers: { ...headers, Referer: 'https://www.xvideos.com/' },
-          signal: AbortSignal.timeout(12000)
-        })
-        const html = await res.text()
-        const reMurl = /"?murl"?\s*:\s*"([^"]+)"/gi
-        let m
-        while ((m = reMurl.exec(html)) !== null) {
-          try { push(m[1].replace(/\\\//g, '/')) } catch (_) {}
-        }
-      }
-    } catch (_) {}
-  }
-
-  const fresh = found.filter(u => !wasImageUrlSent(u))
-  const pool = fresh.length >= limit ? fresh : found
-  shuffleInPlace(pool)
-  return pool.slice(0, Math.max(limit * 3, 15))
-}
-
-async function searchVideoResults(query, limit = 3) {
-  const headers = {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-    'Accept-Language': 'en-US,en;q=0.9',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-  }
-  const out = []
-  const seen = new Set()
-  const qEnc = encodeURIComponent(query)
-
-  const push = (url, title, thumb) => {
-    if (!url || typeof url !== 'string') return
-    let u = url.replace(/&amp;/g, '&').replace(/\\\//g, '/').trim()
-    if (u.startsWith('//')) u = 'https:' + u
-    if (!/^https?:\/\//i.test(u)) return
-    // NUNCA YouTube / Vimeo / etc.
-    if (/youtube\.com|youtu\.be|vimeo\.com|dailymotion|tiktok\.com|instagram\.com/i.test(u)) return
-    if (!/(pornhub\.com|xvideos\.com|xnxx\.com|rule34video\.com)/i.test(u)) return
-    u = u.split('#')[0].replace(/\/$/, '')
-    // normalizar pornhub
-    const vk = u.match(/viewkey=([a-zA-Z0-9]+)/i)
-    if (vk) u = 'https://www.pornhub.com/view_video.php?viewkey=' + vk[1]
-    if (seen.has(u)) return
-    seen.add(u)
-    out.push({ url: u, title: String(title || '').slice(0, 90), thumb: thumb || '' })
-  }
-
-  const scrape = (html) => {
-    if (!html || html.length < 500) return
-    let m
-    // Pornhub
-    while ((m = /viewkey=([a-zA-Z0-9]+)/gi.exec(html)) !== null) {
-      push('https://www.pornhub.com/view_video.php?viewkey=' + m[1], 'pornhub', '')
-    }
-    // XVideos
-    while ((m = /(?:https?:)?\/\/(?:www\.)?xvideos\.com\/video(\d+)\/([a-zA-Z0-9_\-]+)/gi.exec(html)) !== null) {
-      push(`https://www.xvideos.com/video${m[1]}/${m[2]}`, 'xvideos', '')
-    }
-    while ((m = /href=["'](\/video\d+\/[a-zA-Z0-9_\-]+)["']/gi.exec(html)) !== null) {
-      push('https://www.xvideos.com' + m[1], 'xvideos', '')
-    }
-    // XNXX
-    while ((m = /(?:https?:)?\/\/(?:www\.)?xnxx\.com\/(video-[a-zA-Z0-9\-]+\/[^\s"'<>]+)/gi.exec(html)) !== null) {
-      push('https://www.xnxx.com/' + m[1].replace(/["'].*$/, ''), 'xnxx', '')
-    }
-    while ((m = /href=["'](\/video-[a-zA-Z0-9\-]+\/[^"']+)["']/gi.exec(html)) !== null) {
-      push('https://www.xnxx.com' + m[1], 'xnxx', '')
-    }
-    // Rule34video
-    while ((m = /(?:https?:)?\/\/(?:www\.)?rule34video\.com\/videos\/(\d+)\/([a-zA-Z0-9_\-]+)/gi.exec(html)) !== null) {
-      push(`https://rule34video.com/videos/${m[1]}/${m[2]}`, 'rule34video', '')
-    }
-    while ((m = /href=["'](\/videos\/\d+\/[a-zA-Z0-9_\-]+\/?)["']/gi.exec(html)) !== null) {
-      push('https://rule34video.com' + m[1], 'rule34video', '')
-    }
-    // thumbs
-    const thumbs = []
-    const thRe = /(?:data-src|data-thumb_url|src)=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/gi
-    while ((m = thRe.exec(html)) !== null && thumbs.length < 30) {
-      if (!/avatar|logo|icon|sprite|flag/i.test(m[1])) thumbs.push(m[1])
-    }
-    let ti = 0
-    for (const item of out) {
-      if (!item.thumb && ti < thumbs.length) item.thumb = thumbs[ti++]
-    }
-  }
-
-  const sources = [
-    { url: `https://www.pornhub.com/video/search?search=${qEnc}`, ref: 'https://www.pornhub.com/' },
-    { url: `https://www.xvideos.com/?k=${qEnc}`, ref: 'https://www.xvideos.com/' },
-    { url: `https://www.xnxx.com/search/${qEnc}`, ref: 'https://www.xnxx.com/' },
-    { url: `https://rule34video.com/search/${qEnc}/`, ref: 'https://rule34video.com/' }
-  ]
-  shuffleInPlace(sources)
-
-  for (const src of sources) {
-    if (out.length >= limit * 5) break
-    try {
-      const res = await fetch(src.url, {
-        headers: {
-          ...headers,
-          Referer: src.ref,
-          Cookie: 'platform=pc; age_verified=1; accessAgeDisclaimerPH=1; age_check=1'
-        },
-        signal: AbortSignal.timeout(15000),
-        redirect: 'follow'
-      })
-      scrape(await res.text())
-    } catch (_) {}
-  }
-
-  // Si aún vacío, intentar páginas de tendencias de cada sitio (sin query)
-  if (out.length < limit) {
-    const fallbacks = [
-      'https://www.xvideos.com/',
-      'https://www.xnxx.com/',
-      'https://www.pornhub.com/video?o=tr',
-      'https://rule34video.com/'
-    ]
-    for (const u of fallbacks) {
-      if (out.length >= limit) break
-      try {
-        const res = await fetch(u, {
-          headers: { ...headers, Referer: u },
-          signal: AbortSignal.timeout(12000)
-        })
-        scrape(await res.text())
-      } catch (_) {}
-    }
-  }
-
-  shuffleInPlace(out)
-  return out.slice(0, Math.max(limit, 3))
-}
-
+  
 function downloadFromUrl(url) {
   return new Promise((resolve, reject) => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
@@ -1757,8 +1554,8 @@ async function withProgress(sock, jid, msg, label, workFn, estimatedMs = 5000) {
 }
 
 // ================== MENÚ (reestructurado) ==================
-// Imagen Freezer embebida (base64)
-const FREEZER_BUFFER = Buffer.from(
+// Imagen Tavik embebida (base64)
+const Tavik_BUFFER = Buffer.from(
   "/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABh" +
   "Y3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
   "AAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAAB" +
@@ -2117,20 +1914,20 @@ const FREEZER_BUFFER = Buffer.from(
   "base64"
 )
 
-const FREEZER_IMG_CANDIDATES = [
-  path.join(__dirname, 'freezer.jpg'),
-  path.join(process.cwd(), 'freezer.jpg'),
-  path.join(process.cwd(), 'Bot', 'freezer.jpg'),
-  path.join(__dirname, '..', 'freezer.jpg')
+const Tavik_IMG_CANDIDATES = [
+  path.join(__dirname, 'Tavik.jpg'),
+  path.join(process.cwd(), 'Tavik.jpg'),
+  path.join(process.cwd(), 'Bot', 'Tavik.jpg'),
+  path.join(__dirname, '..', 'Tavik.jpg')
 ]
 
-function resolveFreezerImage() {
+function resolveTavikImage() {
   // 1) Preferir imagen embebida en el código
-  if (FREEZER_BUFFER && Buffer.isBuffer(FREEZER_BUFFER) && FREEZER_BUFFER.length > 1000) {
-    return { type: 'buffer', data: FREEZER_BUFFER }
+  if (Tavik_BUFFER && Buffer.isBuffer(Tavik_BUFFER) && Tavik_BUFFER.length > 1000) {
+    return { type: 'buffer', data: Tavik_BUFFER }
   }
   // 2) Buscar archivo en disco
-  for (const p of FREEZER_IMG_CANDIDATES) {
+  for (const p of Tavik_IMG_CANDIDATES) {
     try {
       if (fs.existsSync(p)) return { type: 'file', data: p }
     } catch (_) {}

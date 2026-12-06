@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 
 echo ""
-echo "===== ACTUALIZADOR FREEZER ====="
+echo "===== ACTUALIZADOR TAVIK BOT ====="
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "No se encontró el repositorio Git."
@@ -23,12 +23,13 @@ fi
 COUNT=$(git rev-list --count HEAD..origin/main)
 
 if [ "$COUNT" -eq 0 ]; then
-    echo "Freezer está actualizado."
+    echo "El bot está actualizado."
     exit 0
 fi
 
 echo ""
-echo "❄️ ¡ACTUALIZACIÓN DISPONIBLE!"
+echo " 📣 ¡ACTUALIZACIÓN DISPONIBLE!"
+echo "Tavik Bot Tiene una nueva actualización"
 echo "Nuevos cambios encontrados: $COUNT"
 echo ""
 echo "NOVEDADES:"
@@ -36,7 +37,7 @@ git log --reverse --pretty=format:'  • %s' HEAD..origin/main
 echo ""
 echo ""
 
-read -r -p "¿Deseas actualizar Freezer? [s/n]: " answer
+read -r -p "¿Deseas actualizar A Tavik Bot? [s/n]: " answer
 
 case "$answer" in
     s|S|si|SI|sí|Sí|y|Y)
@@ -69,4 +70,4 @@ echo "Comprobando archivos Python..."
 python -m py_compile python/main.py python/commands/*.py
 
 echo ""
-echo "¡Freezer actualizado correctamente!"
+echo "¡Tavik Bot actualizado correctamente!"
